@@ -26,6 +26,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     if isStatusItemDisabled {
       accessibilityLabel += " — \(NSLocalizedString("status_item_disabled_accessibility_suffix", comment: ""))"
     }
+    if CopyQueue.shared.isActive {
+      let suffix = String(
+        format: NSLocalizedString("queue_accessibility_suffix", tableName: "Queue", comment: ""),
+        CopyQueue.shared.items.count
+      )
+      accessibilityLabel += " — \(suffix)"
+    }
     statusItem.button?.setAccessibilityLabel(accessibilityLabel)
   }
 
@@ -51,8 +58,35 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // Bridge FloatingPanel via AppDelegate.
     AppState.shared.appDelegate = self
 
-    Clipboard.shared.onNewCopy { History.shared.add($0) }
+    Clipboard.shared.onNewCopy { item in
+      // Read before adding to history, which may replace contents of a duplicate.
+      let fromMaccy = item.fromMaccy
+      let queuedItem = QueuedItem(item)
+
+      History.shared.add(item)
+
+      guard !fromMaccy else { return }
+      CopyQueue.shared.enqueueIfActive(queuedItem)
+      Defaults[.copySound].play()
+    }
     Clipboard.shared.start()
+
+    KeyboardShortcuts.onKeyDown(for: .toggleQueue) {
+      CopyQueue.shared.toggle()
+    }
+
+    synchronizeQueueIndicator()
+    Task {
+      for await _ in Defaults.updates(.queueShowMenuBarIndicator, initial: false) {
+        updateStatusItemAppearance()
+      }
+    }
+
+    Task {
+      for await _ in Defaults.updates([.queueEndCondition, .queueTimeout], initial: false) {
+        CopyQueue.shared.rescheduleTimers()
+      }
+    }
 
     Task {
       for await _ in Defaults.updates(.clipboardCheckInterval, initial: false) {
@@ -73,19 +107,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     Task {
-      for await value in Defaults.updates(.menuIcon, initial: false) {
-        statusItem.button?.image = value.image
+      for await _ in Defaults.updates(.menuIcon, initial: false) {
+        updateStatusItemAppearance()
       }
     }
 
     synchronizeMenuIconText()
     Task {
-      for await value in Defaults.updates(.showRecentCopyInMenuBar) {
-        if value {
-          statusItem.button?.title = AppState.shared.menuIconText
-        } else {
-          statusItem.button?.title = ""
-        }
+      for await _ in Defaults.updates(.showRecentCopyInMenuBar) {
+        updateStatusItemAppearance()
       }
     }
 
@@ -206,10 +236,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       AppState.shared.menuIconText
     } onChange: {
       DispatchQueue.main.async {
-        if Defaults[.showRecentCopyInMenuBar] {
-          self.statusItem.button?.title = AppState.shared.menuIconText
-        }
+        self.updateStatusItemAppearance()
         self.synchronizeMenuIconText()
+      }
+    }
+  }
+
+  private func updateStatusItemAppearance() {
+    if CopyQueue.shared.isActive && Defaults[.queueShowMenuBarIndicator] {
+      statusItem.button?.image = NSImage(systemSymbolName: "list.number", accessibilityDescription: nil)
+      statusItem.button?.title = String(CopyQueue.shared.items.count)
+    } else {
+      statusItem.button?.image = Defaults[.menuIcon].image
+      statusItem.button?.title = Defaults[.showRecentCopyInMenuBar] ? AppState.shared.menuIconText : ""
+    }
+  }
+
+  private func synchronizeQueueIndicator() {
+    _ = withObservationTracking {
+      (CopyQueue.shared.isActive, CopyQueue.shared.items.count)
+    } onChange: {
+      DispatchQueue.main.async {
+        self.updateStatusItemAppearance()
+        self.updateStatusItemAccessibilityLabel()
+        self.synchronizeQueueIndicator()
       }
     }
   }

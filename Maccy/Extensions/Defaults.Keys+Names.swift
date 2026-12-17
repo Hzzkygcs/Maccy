@@ -26,6 +26,7 @@ nonisolated extension Defaults.Keys {
 
   static let clearOnQuit = Key<Bool>("clearOnQuit", default: false, suite: preferencesSuite)
   static let clearSystemClipboard = Key<Bool>("clearSystemClipboard", default: false, suite: preferencesSuite)
+  static let copySound = Key<FeedbackSound>("copySound", default: .none, suite: preferencesSuite)
   static let clipboardCheckInterval = Key<Double>("clipboardCheckInterval", default: 0.5, suite: preferencesSuite)
   static let enabledPasteboardTypes = Key<Set<NSPasteboard.PasteboardType>>(
     "enabledPasteboardTypes", default: Set(StorageType.all.types), suite: preferencesSuite
@@ -59,6 +60,17 @@ nonisolated extension Defaults.Keys {
   static let popupScreen = Key<Int>("popupScreen", default: 0, suite: preferencesSuite)
   static let openPreviewAutomatically = Key<Bool>("openPreviewAutomatically", default: true, suite: preferencesSuite)
   static let previewDelay = Key<Int>("previewDelay", default: 1500, suite: preferencesSuite)
+  static let queueEndCondition = Key<QueueEndCondition>(
+    "queueEndCondition", default: .manual, suite: preferencesSuite
+  )
+  static let queueEndSound = Key<FeedbackSound>("queueEndSound", default: .bottle, suite: preferencesSuite)
+  static let queuePasteSound = Key<FeedbackSound>("queuePasteSound", default: .none, suite: preferencesSuite)
+  static let queueShowHUD = Key<Bool>("queueShowHUD", default: true, suite: preferencesSuite)
+  static let queueShowMenuBarIndicator = Key<Bool>(
+    "queueShowMenuBarIndicator", default: true, suite: preferencesSuite
+  )
+  static let queueStartSound = Key<FeedbackSound>("queueStartSound", default: .pop, suite: preferencesSuite)
+  static let queueTimeout = Key<Int>("queueTimeout", default: 30, suite: preferencesSuite) // seconds
   static let removeFormattingByDefault = Key<Bool>("removeFormattingByDefault", default: false, suite: preferencesSuite)
   static let searchMode = Key<Search.Mode>("searchMode", default: .exact, suite: preferencesSuite)
   static let showFooter = Key<Bool>("showFooter", default: true, suite: preferencesSuite)

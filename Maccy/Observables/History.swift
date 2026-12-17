@@ -382,6 +382,9 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   @MainActor
   func startPasteStack(selection: inout Selection<HistoryItemDecorator>, flags modifierFlags: NSEvent.ModifierFlags) {
+    // Both would fight over the clipboard.
+    CopyQueue.shared.deactivate(reason: .replaced)
+
     guard AppState.shared.multiSelectionEnabled else { return }
     guard let item = selection.first else { return }
     PasteStack.initializeIfNeeded()

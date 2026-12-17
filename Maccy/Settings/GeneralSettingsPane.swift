@@ -10,6 +10,7 @@ struct GeneralSettingsPane: View {
   )
 
   @Default(.searchMode) private var searchMode
+  @Default(.copySound) private var copySound
 
   @State private var copyModifier = HistoryItemAction.copy.modifierFlags.description
   @State private var pasteModifier = HistoryItemAction.paste.modifierFlags.description
@@ -103,6 +104,11 @@ struct GeneralSettingsPane: View {
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.gray)
         .controlSize(.small)
+
+        HStack {
+          Text("CopySound", tableName: "QueueSettings")
+          FeedbackSoundPicker(label: "CopySound", selection: $copySound)
+        }
       }
 
       Settings.Section(title: "") {

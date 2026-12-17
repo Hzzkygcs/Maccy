@@ -18,6 +18,9 @@ nonisolated extension NSPasteboard.PasteboardType: Defaults.Serializable {
   // Marks that copy was made from Maccy.
   static let fromMaccy = NSPasteboard.PasteboardType(rawValue: "org.p0deje.Maccy")
 
+  // Marks that Queue Mode loaded an item onto the clipboard.
+  static let fromMaccyQueue = NSPasteboard.PasteboardType(rawValue: "org.p0deje.Maccy.queue")
+
   // Types that indicate Microsoft Word bookmarks (links).
   static let microsoftObjectLink = NSPasteboard.PasteboardType(rawValue: "com.microsoft.ObjectLink")
   static let microsoftLinkSource = NSPasteboard.PasteboardType(rawValue: "com.microsoft.Link-Source")

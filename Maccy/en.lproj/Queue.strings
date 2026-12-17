@@ -1,0 +1,6 @@
+"queue_on" = "Queue on";
+"queue_count" = "Queue · %d";
+"queue_off" = "Queue off";
+"queue_off_empty" = "Queue off — empty";
+"queue_off_idle" = "Queue off — idle";
+"queue_accessibility_suffix" = "queue mode on, items: %d";

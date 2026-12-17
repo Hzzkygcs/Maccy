@@ -5,6 +5,9 @@ import Sauce
 class Clipboard {
   static let shared = Clipboard()
 
+  // Set on key events posted by Maccy to tell them apart from the user's ones.
+  static let syntheticEventTag: Int64 = 0x4D61636379
+
   typealias OnNewCopyHook = (HistoryItem) -> Void
 
   private var onNewCopyHooks: [OnNewCopyHook] = []
@@ -119,6 +122,33 @@ class Clipboard {
     }
   }
 
+  // Loads a queued item without recording it in history or sending a notification.
+  @MainActor
+  func write(_ item: QueuedItem) {
+    pasteboard.clearContents()
+
+    for content in item.contents {
+      guard content.type != NSPasteboard.PasteboardType.fileURL.rawValue else { continue }
+      pasteboard.setData(content.value, forType: NSPasteboard.PasteboardType(content.type))
+    }
+
+    // See `copy` for why file URLs are written separately.
+    let fileURLItems: [NSPasteboardItem] = item.contents.compactMap { content in
+      guard content.type == NSPasteboard.PasteboardType.fileURL.rawValue else { return nil }
+      guard let value = content.value else { return nil }
+      let pasteItem = NSPasteboardItem()
+      pasteItem.setData(value, forType: .fileURL)
+      return pasteItem
+    }
+    pasteboard.writeObjects(fileURLItems)
+
+    pasteboard.setString("", forType: .fromMaccy)
+    pasteboard.setString("", forType: .fromMaccyQueue)
+    pasteboard.setString(item.application ?? "", forType: .source)
+    changeCount = pasteboard.changeCount
+    sync()
+  }
+
   // Based on https://github.com/Clipy/Clipy/blob/develop/Clipy/Sources/Services/PasteService.swift.
   func paste() {
     Accessibility.check()
@@ -144,6 +174,8 @@ class Clipboard {
     let keyVUp = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: false)
     keyVDown?.flags = cmdFlag
     keyVUp?.flags = cmdFlag
+    keyVDown?.setIntegerValueField(.eventSourceUserData, value: Self.syntheticEventTag)
+    keyVUp?.setIntegerValueField(.eventSourceUserData, value: Self.syntheticEventTag)
     keyVDown?.post(tap: .cgSessionEventTap)
     keyVUp?.post(tap: .cgSessionEventTap)
   }
@@ -164,6 +196,11 @@ class Clipboard {
     }
 
     changeCount = pasteboard.changeCount
+
+    // Queue Mode loading its next item is not a copy.
+    if pasteboard.pasteboardItems?.contains(where: { $0.types.contains(.fromMaccyQueue) }) == true {
+      return
+    }
 
     if pasteboard.pasteboardItems?.contains(where: { $0.types.contains(.fromMaccy) }) != true {
       // External copy occurred. Stop the current paste stack.
