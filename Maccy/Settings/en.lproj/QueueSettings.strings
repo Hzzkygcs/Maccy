@@ -1,4 +1,15 @@
 "Title" = "Queue";
+"Requirements" = "Status:";
+"AccessibilityAllowed" = "Accessibility access is allowed";
+"AccessibilityMissing" = "Accessibility access is not allowed";
+"ShortcutSet" = "Queue mode shortcut is set";
+"ShortcutMissing" = "Queue mode shortcut is not set";
+"AccessibilityNotice" = "Queue mode needs Accessibility access to notice ⌘V, ⌘C and ⌘Z in other apps. Without it, every paste repeats the same item.\nIf Maccy is already in the list but this still fails, remove it with – and add it again. Each new build needs access again.";
+"RequirementsReady" = "Everything is set. Turn queue mode on, copy a few items, then paste them in order with ⌘V.";
+"CheckRequirements" = "Check Again";
+"OpenAccessibilitySettings" = "Open Accessibility Settings…";
+"CheckPassed" = "All set";
+"CheckFailed" = "Not ready yet";
 "Toggle" = "Queue mode:";
 "ToggleTooltip" = "Global shortcut key to turn queue mode on or off.\nWhile it is on, every copy is added to a queue and every paste takes the oldest item.\nDefault: ⌥Q.";
 "Ends" = "Ends:";

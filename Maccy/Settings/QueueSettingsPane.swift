@@ -24,6 +24,89 @@ struct FeedbackSoundPicker: View {
   }
 }
 
+// Shows whether Queue Mode has everything it needs to work.
+struct QueueRequirementsView: View {
+  @State private var accessibilityAllowed = Accessibility.allowed
+  @State private var hasShortcut = KeyboardShortcuts.getShortcut(for: .toggleQueue) != nil
+  @State private var lastChecked: Date?
+
+  // Posted by KeyboardShortcuts, which keeps the name internal.
+  private static let shortcutDidChange = Notification.Name("KeyboardShortcuts_shortcutByNameDidChange")
+
+  private var isReady: Bool { accessibilityAllowed && hasShortcut }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      requirement(
+        isMet: accessibilityAllowed,
+        title: "AccessibilityAllowed",
+        missingTitle: "AccessibilityMissing"
+      )
+      requirement(
+        isMet: hasShortcut,
+        title: "ShortcutSet",
+        missingTitle: "ShortcutMissing"
+      )
+
+      Text(isReady ? "RequirementsReady" : "AccessibilityNotice", tableName: "QueueSettings")
+        .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(.secondary)
+        .controlSize(.small)
+        .frame(maxWidth: 340, alignment: .leading)
+
+      HStack {
+        Button {
+          check()
+        } label: {
+          Text("CheckRequirements", tableName: "QueueSettings")
+        }
+
+        if !accessibilityAllowed {
+          Button {
+            Accessibility.requestAccess()
+          } label: {
+            Text("OpenAccessibilitySettings", tableName: "QueueSettings")
+          }
+        }
+
+        if lastChecked != nil {
+          Text(isReady ? "CheckPassed" : "CheckFailed", tableName: "QueueSettings")
+            .foregroundStyle(isReady ? .green : .orange)
+            .controlSize(.small)
+        }
+      }
+    }
+    .onAppear { refresh() }
+    // Pick up changes made in System Settings.
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      refresh()
+    }
+    .onReceive(NotificationCenter.default.publisher(for: Self.shortcutDidChange)) { _ in
+      refresh()
+    }
+  }
+
+  private func requirement(isMet: Bool, title: LocalizedStringKey, missingTitle: LocalizedStringKey) -> some View {
+    Label {
+      Text(isMet ? title : missingTitle, tableName: "QueueSettings")
+    } icon: {
+      Image(systemName: isMet ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+        .foregroundStyle(isMet ? .green : .orange)
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private func check() {
+    refresh()
+    lastChecked = Date()
+  }
+
+  private func refresh() {
+    accessibilityAllowed = Accessibility.allowed
+    hasShortcut = KeyboardShortcuts.getShortcut(for: .toggleQueue) != nil
+  }
+}
+
 struct QueueSettingsPane: View {
   private static let timeoutRange = 5...600
 
@@ -35,6 +118,13 @@ struct QueueSettingsPane: View {
 
   var body: some View {
     Settings.Container(contentWidth: 450) {
+      Settings.Section(
+        bottomDivider: true,
+        label: { Text("Requirements", tableName: "QueueSettings") }
+      ) {
+        QueueRequirementsView()
+      }
+
       Settings.Section(label: { Text("Toggle", tableName: "QueueSettings") }) {
         KeyboardShortcuts.Recorder(for: .toggleQueue)
           .help(Text("ToggleTooltip", tableName: "QueueSettings"))
