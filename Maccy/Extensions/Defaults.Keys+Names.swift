@@ -65,6 +65,7 @@ nonisolated extension Defaults.Keys {
   )
   static let queueEndSound = Key<FeedbackSound>("queueEndSound", default: .bottle, suite: preferencesSuite)
   static let queuePasteSound = Key<FeedbackSound>("queuePasteSound", default: .none, suite: preferencesSuite)
+  static let queueRequeueOnUndo = Key<Bool>("queueRequeueOnUndo", default: true, suite: preferencesSuite)
   static let queueShowHUD = Key<Bool>("queueShowHUD", default: true, suite: preferencesSuite)
   static let queueShowMenuBarIndicator = Key<Bool>(
     "queueShowMenuBarIndicator", default: true, suite: preferencesSuite

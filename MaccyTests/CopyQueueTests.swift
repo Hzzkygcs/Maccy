@@ -15,6 +15,7 @@ extension SharedStateTests {
     let savedStartSound = Defaults[.queueStartSound]
     let savedEndSound = Defaults[.queueEndSound]
     let savedShowHUD = Defaults[.queueShowHUD]
+    let savedRequeueOnUndo = Defaults[.queueRequeueOnUndo]
 
     init() {
       queue.deactivate(reason: .hotkey)
@@ -25,6 +26,7 @@ extension SharedStateTests {
       Defaults[.queueStartSound] = .none
       Defaults[.queueEndSound] = .none
       Defaults[.queueShowHUD] = false
+      Defaults[.queueRequeueOnUndo] = true
     }
 
     deinit {
@@ -32,6 +34,7 @@ extension SharedStateTests {
       Defaults[.queueStartSound] = savedStartSound
       Defaults[.queueEndSound] = savedEndSound
       Defaults[.queueShowHUD] = savedShowHUD
+      Defaults[.queueRequeueOnUndo] = savedRequeueOnUndo
     }
 
     @Test("Mixed copies and pastes keep the order")
@@ -157,6 +160,72 @@ extension SharedStateTests {
       queue.enqueueIfActive(decorator.item)
       history.delete(decorator)
       #expect(paste() == "A")
+    }
+
+    @Test("Undo puts pasted items back in order")
+    func undo() {
+      queue.activate()
+      copy("A")
+      copy("B")
+      copy("C")
+      #expect(paste() == "A")
+      #expect(paste() == "B")
+      queue.handleUndoKeyDown()
+      #expect(queue.items.map(\.title) == ["B", "C"])
+      #expect(pasteboard.string(forType: .string) == "B")
+      queue.handleUndoKeyDown()
+      #expect(queue.items.map(\.title) == ["A", "B", "C"])
+      #expect(pasteboard.string(forType: .string) == "A")
+      queue.handleUndoKeyDown()
+      #expect(queue.items.count == 3)
+      #expect(paste() == "A")
+    }
+
+    @Test("Redo takes the item put back by undo again")
+    func redo() {
+      queue.activate()
+      copy("A")
+      copy("B")
+      paste()
+      queue.handleUndoKeyDown()
+      queue.handleRedoKeyDown()
+      #expect(queue.items.map(\.title) == ["B"])
+      #expect(pasteboard.string(forType: .string) == "B")
+      queue.handleRedoKeyDown()
+      #expect(queue.items.map(\.title) == ["B"])
+      queue.handleUndoKeyDown()
+      #expect(queue.items.map(\.title) == ["A", "B"])
+    }
+
+    @Test("Undo after other edits does nothing")
+    func undoAfterEdits() {
+      queue.activate()
+      copy("A")
+      paste()
+      queue.clearUndoHistory()
+      queue.handleUndoKeyDown()
+      #expect(queue.items.isEmpty)
+    }
+
+    @Test("Undo does nothing when turned off")
+    func undoDisabled() {
+      Defaults[.queueRequeueOnUndo] = false
+      queue.activate()
+      copy("A")
+      paste()
+      queue.handleUndoKeyDown()
+      #expect(queue.items.isEmpty)
+    }
+
+    @Test("Undo of a foreign paste does not change the queue")
+    func undoForeign() {
+      queue.activate()
+      copy("A")
+      pasteboard.clearContents()
+      pasteboard.setString("secret", forType: .string)
+      paste()
+      queue.handleUndoKeyDown()
+      #expect(queue.items.map(\.title) == ["A"])
     }
 
     @Test("All sounds resolve", arguments: FeedbackSound.allCases)

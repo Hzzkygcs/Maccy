@@ -59,10 +59,17 @@ final class CopyQueue {
   @ObservationIgnored private var copyKeyDown = false
   @ObservationIgnored private var writtenChangeCount: Int?
   @ObservationIgnored private var scheduledTasks: [Task<Void, Never>] = []
+  // Items taken by pastes that ⌘Z can put back, most recent last.
+  @ObservationIgnored private(set) var pastedItems: [QueuedItem] = []
+  // Items put back by ⌘Z that ⌘⇧Z can take again, most recent last.
+  @ObservationIgnored private(set) var undoneItems: [QueuedItem] = []
+
+  private static let undoHistoryLimit = 50
 
   private let logger = Logger(label: "org.p0deje.Maccy")
 
   private var endCondition: QueueEndCondition { Defaults[.queueEndCondition] }
+  private var requeueOnUndo: Bool { Defaults[.queueRequeueOnUndo] }
   private var timeout: TimeInterval { timeoutOverride ?? TimeInterval(Defaults[.queueTimeout]) }
 
   func toggle() {
@@ -103,6 +110,7 @@ final class CopyQueue {
     pendingPaste = nil
     copyKeyDown = false
     writtenChangeCount = nil
+    clearUndoHistory()
 
     logger.info("Queue Mode is off: \(reason)")
     Defaults[.queueEndSound].play()
@@ -152,7 +160,8 @@ final class CopyQueue {
       return
     }
 
-    items.removeFirst()
+    let pasted = items.removeFirst()
+    recordPaste(pasted)
     Defaults[.queuePasteSound].play()
 
     if items.isEmpty && hasHadItems && endCondition == .whenEmpty {
@@ -164,6 +173,59 @@ final class CopyQueue {
     restartIdleTimer()
     updateEmptyTimer()
     showCount()
+  }
+
+  // ⌘Z in the target application most likely reverts the last paste,
+  // so put the item it took back to the front of the queue.
+  func handleUndoKeyDown() {
+    guard isActive, requeueOnUndo, let item = pastedItems.popLast() else { return }
+
+    // Writing the front item below would overwrite a copy that is not recorded yet.
+    Clipboard.shared.checkForChangesInPasteboard()
+
+    items.insert(item, at: 0)
+    undoneItems.append(item)
+    writeFront()
+    updateEmptyTimer()
+    showCount()
+  }
+
+  // ⌘⇧Z pastes the item put back by ⌘Z again, so take it once more.
+  func handleRedoKeyDown() {
+    guard isActive, requeueOnUndo,
+          let item = undoneItems.last, items.first?.id == item.id else { return }
+
+    Clipboard.shared.checkForChangesInPasteboard()
+
+    undoneItems.removeLast()
+    items.removeFirst()
+    pastedItems.append(item)
+
+    if items.isEmpty && hasHadItems && endCondition == .whenEmpty {
+      deactivate(reason: .emptied)
+      return
+    }
+
+    writeFront()
+    updateEmptyTimer()
+    showCount()
+  }
+
+  // Any other key edits the document, so ⌘Z no longer reverts a paste.
+  func clearUndoHistory() {
+    pastedItems = []
+    undoneItems = []
+  }
+
+  private func recordPaste(_ item: QueuedItem) {
+    guard requeueOnUndo else { return }
+
+    pastedItems.append(item)
+    if pastedItems.count > Self.undoHistoryLimit {
+      pastedItems.removeFirst()
+    }
+    // A new paste starts a new branch of the application's undo history.
+    undoneItems = []
   }
 
   // Applications write to the clipboard asynchronously, so check a few times.
@@ -233,18 +295,34 @@ final class CopyQueue {
     }
 
     let isCopyKey = event.keyCode == keyCode(for: .c) || event.keyCode == keyCode(for: .x)
+    let isUndoKey = event.keyCode == keyCode(for: .z)
     let modifierFlags = event.modifierFlags
       .intersection(.deviceIndependentFlagsMask)
-      .subtracting(.capsLock)
+      .subtracting([.capsLock, .function, .numericPad])
 
     switch event.type {
     case .keyDown:
-      guard !event.isARepeat, modifierFlags == [.command] else { return }
+      if isUndoKey && modifierFlags == [.command, .shift] {
+        if !event.isARepeat { handleRedoKeyDown() }
+        return
+      }
+
+      guard modifierFlags == [.command] else {
+        clearUndoHistory()
+        return
+      }
+      guard !event.isARepeat else { return }
 
       if isPasteKey {
         handlePasteKeyDown()
+      } else if isUndoKey {
+        handleUndoKeyDown()
       } else if isCopyKey {
         copyKeyDown = true
+        // Cut edits the document.
+        if event.keyCode == keyCode(for: .x) { clearUndoHistory() }
+      } else {
+        clearUndoHistory()
       }
     case .keyUp:
       if isPasteKey {

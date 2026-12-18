@@ -11,6 +11,8 @@
 "EndSound" = "End sound:";
 "PasteSound" = "Paste sound:";
 "CopySound" = "Copy sound:";
+"RequeueOnUndo" = "Put pasted item back on undo";
+"RequeueOnUndoTooltip" = "When ⌘Z is pressed right after a queued paste, the pasted item goes back to the front of the queue.\n⌘⇧Z takes it again. Typing anything else in between keeps the queue as is.";
 "ShowHUD" = "Show on-screen badge";
 "ShowMenuBarIndicator" = "Show in menu bar";
 "Sound.none" = "None";

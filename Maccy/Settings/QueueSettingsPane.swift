@@ -83,6 +83,10 @@ struct QueueSettingsPane: View {
       }
 
       Settings.Section(title: "") {
+        Defaults.Toggle(key: .queueRequeueOnUndo) {
+          Text("RequeueOnUndo", tableName: "QueueSettings")
+        }
+        .help(Text("RequeueOnUndoTooltip", tableName: "QueueSettings"))
         Defaults.Toggle(key: .queueShowHUD) {
           Text("ShowHUD", tableName: "QueueSettings")
         }
