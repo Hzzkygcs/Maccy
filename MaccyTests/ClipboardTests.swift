@@ -26,6 +26,7 @@ extension SharedStateTests {
     let savedEnabledTypes = Defaults[.enabledPasteboardTypes]
     let savedIgnoreEvents = Defaults[.ignoreEvents]
     let savedIgnoreAllAppsExceptListed = Defaults[.ignoreAllAppsExceptListed]
+    let savedIgnoreRemotePasswords = Defaults[.ignoreRemotePasswords]
     let savedIgnoredApps = Defaults[.ignoredApps]
     let savedIgnoredPasteboardTypes = Defaults[.ignoredPasteboardTypes]
 
@@ -41,6 +42,7 @@ extension SharedStateTests {
       Defaults[.ignoreEvents] = savedIgnoreEvents
       Defaults[.ignoreOnlyNextEvent] = false
       Defaults[.ignoreAllAppsExceptListed] = savedIgnoreAllAppsExceptListed
+      Defaults[.ignoreRemotePasswords] = savedIgnoreRemotePasswords
       Defaults[.ignoredApps] = savedIgnoredApps
       Defaults[.ignoredPasteboardTypes] = savedIgnoredPasteboardTypes
     }
@@ -161,6 +163,48 @@ extension SharedStateTests {
         pasteboard.setString("bar", forType: .string)
       })
       #expect(copies.isEmpty)
+    }
+
+    @Test("Ignore likely passwords from Universal Clipboard", arguments: [
+      // (enabled, remote, from Maccy, text, expected copies)
+      (true, true, false, "xK9#mQ2$vL", 0),
+      (true, true, false, "hello from iPhone", 1),
+      (true, false, false, "xK9#mQ2$vL", 1),
+      (true, true, true, "xK9#mQ2$vL", 1),
+      (false, true, false, "xK9#mQ2$vL", 1)
+    ])
+    func ignoreRemotePasswords(
+      enabled: Bool, remote: Bool, fromMaccy: Bool, text: String, expected: Int
+    ) async throws {
+      Defaults[.ignoreRemotePasswords] = enabled
+
+      let copies = try await waitForCopies(expectingCopy: expected > 0, after: {
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        if remote {
+          pasteboard.setString("", forType: .universalClipboard)
+        }
+        if fromMaccy {
+          pasteboard.setString("", forType: .fromMaccy)
+        }
+      })
+      #expect(copies.count == expected)
+    }
+
+    @Test("Text that looks like a password", arguments: [
+      "xK9#mQ2$vL", "Abcdefg1", "correct-horse-7", "aB3$" + String(repeating: "x", count: 124)
+    ])
+    func looksLikePassword(text: String) {
+      #expect(PasswordHeuristic.looksLikePassword(text))
+    }
+
+    @Test("Text that does not look like a password", arguments: [
+      "", "aB3$xyz", "password", "123456", "+62-812-3456-7890", "See you at 5PM!", "aB3$efgh\n",
+      "https://example.com/Path?id=1", "John.Doe99@example.com", "今日はABCabc123です",
+      "aB3$" + String(repeating: "x", count: 125)
+    ])
+    func doesNotLookLikePassword(text: String) {
+      #expect(!PasswordHeuristic.looksLikePassword(text))
     }
 
     @Test("Ignore copies with unknown types")

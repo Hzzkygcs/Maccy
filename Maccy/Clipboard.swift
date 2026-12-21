@@ -228,6 +228,10 @@ class Clipboard {
       return
     }
 
+    if shouldIgnoreAsRemotePassword() {
+      return
+    }
+
     // Some applications (BBEdit, Edge) add 2 items to pasteboard when copying
     // so it's better to merge all data into a single record.
     // - https://github.com/p0deje/Maccy/issues/78
@@ -306,6 +310,19 @@ class Clipboard {
       }
     }
     return false
+  }
+
+  private func shouldIgnoreAsRemotePassword() -> Bool {
+    // Items copied from Maccy keep the Universal Clipboard type, but they are already in history.
+    guard Defaults[.ignoreRemotePasswords],
+          let types = pasteboard.types,
+          types.contains(.universalClipboard),
+          !types.contains(.fromMaccy),
+          let string = pasteboard.string(forType: .string) else {
+      return false
+    }
+
+    return PasswordHeuristic.looksLikePassword(string)
   }
 
   private func isEmptyString(_ item: NSPasteboardItem) -> Bool {

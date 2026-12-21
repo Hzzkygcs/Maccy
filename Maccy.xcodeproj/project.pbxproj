@@ -17,6 +17,7 @@
 		2F0EC7812E773F1D003E2EA9 /* PasteStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0EC7802E773F1D003E2EA9 /* PasteStack.swift */; };
 		C0FEC0FE0000000000000006 /* FeedbackSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FEC0FE0000000000000005 /* FeedbackSound.swift */; };
 		C0FEC0FE0000000000000004 /* QueueEndCondition.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FEC0FE0000000000000003 /* QueueEndCondition.swift */; };
+		C0FEC0FE0000000000000014 /* PasswordHeuristic.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FEC0FE0000000000000013 /* PasswordHeuristic.swift */; };
 		2F0EC7852E774083003E2EA9 /* PasteStackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0EC7842E77407C003E2EA9 /* PasteStackView.swift */; };
 		2F0EC7872E774099003E2EA9 /* PasteStackItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0EC7862E774093003E2EA9 /* PasteStackItemView.swift */; };
 		2F0EC7892E7743D9003E2EA9 /* HoverSelectionModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0EC7882E7743D9003E2EA9 /* HoverSelectionModifier.swift */; };
@@ -220,6 +221,7 @@
 		2F0EC7802E773F1D003E2EA9 /* PasteStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteStack.swift; sourceTree = "<group>"; };
 		C0FEC0FE0000000000000005 /* FeedbackSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackSound.swift; sourceTree = "<group>"; };
 		C0FEC0FE0000000000000003 /* QueueEndCondition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueEndCondition.swift; sourceTree = "<group>"; };
+		C0FEC0FE0000000000000013 /* PasswordHeuristic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordHeuristic.swift; sourceTree = "<group>"; };
 		2F0EC7842E77407C003E2EA9 /* PasteStackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteStackView.swift; sourceTree = "<group>"; };
 		2F0EC7862E774093003E2EA9 /* PasteStackItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteStackItemView.swift; sourceTree = "<group>"; };
 		2F0EC7882E7743D9003E2EA9 /* HoverSelectionModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverSelectionModifier.swift; sourceTree = "<group>"; };
@@ -936,6 +938,7 @@
 				2F0EC7802E773F1D003E2EA9 /* PasteStack.swift */,
 				C0FEC0FE0000000000000005 /* FeedbackSound.swift */,
 				C0FEC0FE0000000000000003 /* QueueEndCondition.swift */,
+				C0FEC0FE0000000000000013 /* PasswordHeuristic.swift */,
 				DA689FC72C1D15140009B887 /* PinsPosition.swift */,
 				DA689FC52C1D14F10009B887 /* PopupPosition.swift */,
 				DAC14123232367B200FCFA30 /* Search.swift */,
@@ -1203,6 +1206,7 @@
 				2F0EC7812E773F1D003E2EA9 /* PasteStack.swift in Sources */,
 				C0FEC0FE0000000000000006 /* FeedbackSound.swift in Sources */,
 				C0FEC0FE0000000000000004 /* QueueEndCondition.swift in Sources */,
+				C0FEC0FE0000000000000014 /* PasswordHeuristic.swift in Sources */,
 				DA5078992CF2676B00215488 /* MouseMovedViewModifer.swift in Sources */,
 				DA19690E2C3EEFA900258481 /* KeyboardShortcutView.swift in Sources */,
 				2FD499472FFC4AEF00149F02 /* ItemEditorView.swift in Sources */,

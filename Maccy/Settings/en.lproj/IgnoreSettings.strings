@@ -7,3 +7,5 @@
 "IgnoredPasteboardTypesReset" = "Reset";
 "RegexpTab" = "Regular expressions";
 "IgnoredRegexpsDescription" = "It's possible to ignore certain copies from remembering based on defined regular expressions.";
+"IgnoreRemotePasswords" = "Ignore likely passwords from Universal Clipboard";
+"IgnoreRemotePasswordsDescription" = "Skips text copied on another Apple device that looks like a password: 8 or more characters, no spaces, mixed character types. This is a guess: simple passwords are still saved, and some codes or file names may be skipped.";
